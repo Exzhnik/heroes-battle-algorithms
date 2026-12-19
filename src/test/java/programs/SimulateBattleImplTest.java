@@ -151,15 +151,29 @@ class SimulateBattleImplTest {
     void logsNullTargetsAndStopsWhenNoAttackMakesProgress() throws InterruptedException {
         Army player = army(fighter("P1", 100, 1), fighter("P2", 100, 2));
         Army computer = army(fighter("C1", 100, 1));
-        for (Unit unit : player.getUnits()) {
-            program(unit, player, computer, self -> null);
-        }
-        program(computer.getUnits().get(0), computer, player, self -> self);
+        programAllNull(player, computer);
 
         assertTimeoutPreemptively(Duration.ofSeconds(2), () -> battle.simulate(player, computer));
 
-        assertEquals(List.of("P2>null", "C1>C1", "P1>null"), log);
-        assertTrue(player.getUnits().stream().allMatch(Unit::isAlive));
+        assertEquals(List.of("P2>null", "C1>null", "P1>null"), log);
+        assertEquals(2, aliveCount(player));
+        assertEquals(1, aliveCount(computer));
+    }
+
+    @Test
+    void startsAnotherRoundWhenAttacksDamageButDoNotKill() throws InterruptedException {
+        Unit p1 = fighter("P1", 10, 2);
+        Unit c1 = fighter("C1", 5, 1);
+        Army player = army(p1);
+        Army computer = army(c1);
+        hitFirstAlive(player, computer);
+        hitFirstAlive(computer, player);
+
+        battle.simulate(player, computer);
+
+        assertEquals(List.of("P1>C1", "C1>P1", "P1>C1", "C1>P1", "P1>C1"), log);
+        assertEquals(8, p1.getHealth());
+        assertFalse(c1.isAlive());
     }
 
     @Test
