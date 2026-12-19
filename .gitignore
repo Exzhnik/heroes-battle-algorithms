@@ -1,0 +1,13 @@
+# Build output
+.gradle/
+build/
+out/
+
+# Local copy of the provided game (used for smoke testing only)
+/heroes/
+
+# IDE and OS files
+.idea/
+*.iml
+.DS_Store
+*.log

@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.heroes'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    compileOnly files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+
+    testImplementation files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+test {
+    useJUnitPlatform()
+    maxHeapSize = '1g'
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+}
+
+tasks.named('jar') {
+    archiveFileName = 'heroes_task.jar'
+    destinationDirectory = layout.projectDirectory.dir('artifacts')
+    manifest {
+        attributes(
+            'Implementation-Title': 'Heroes battle algorithms',
+            'Implementation-Version': project.version
+        )
+    }
+}
