@@ -23,7 +23,7 @@
 ./gradlew clean test jar
 ```
 
-На Windows используйте `gradlew.bat clean test jar`. Все 37 проверок прошли. [Сценарии тестирования](docs/TESTING.md).
+На Windows используйте `gradlew.bat clean test jar`. Все 38 проверок прошли. [Сценарии тестирования](docs/TESTING.md).
 
 Для запуска выданной игры нужна Java 20 или новее. Скопируйте собранный JAR на место `heroes/jars/obf.jar`. Команду запуска выполните из папки `heroes`.
 

@@ -107,6 +107,25 @@ class SimulateBattleImplTest {
     }
 
     @Test
+    void battleEndsWhenBothLastUnitsDieInOneAttack() {
+        Unit attacker = fighter("P1", 5, 5);
+        Unit target = fighter("C1", 5, 5);
+        Army player = army(attacker);
+        Army computer = army(target);
+        program(attacker, player, computer, self -> {
+            self.setHealth(0);
+            self.setAlive(false);
+            return hit(self, target);
+        });
+
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> battle.simulate(player, computer));
+
+        assertEquals(List.of("P1>C1"), log);
+        assertEquals(0, aliveCount(player));
+        assertEquals(0, aliveCount(computer));
+    }
+
+    @Test
     void battleEndsImmediatelyWhenTheLastEnemyDies() throws InterruptedException {
         Unit p9 = fighter("P9", 100, 9);
         Unit p1 = fighter("P1", 100, 1);

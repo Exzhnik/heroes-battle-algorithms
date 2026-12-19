@@ -89,8 +89,7 @@ public class GeneratePresetImpl implements GeneratePreset {
                 continue;
             }
 
-            int affordable = (int) Math.min(capacity, budget / template.getCost());
-            int count = Math.min(capacity, affordable);
+            int count = (int) Math.min(capacity, budget / template.getCost());
             if (count <= 0) {
                 continue;
             }
@@ -101,28 +100,30 @@ public class GeneratePresetImpl implements GeneratePreset {
             budget -= (long) count * template.getCost();
         }
 
+        placeUnits(selections, units);
+        Army army = new Army(units);
+        army.setPoints((int) (maxPoints - budget));
+        return army;
+    }
+
+    private static void placeUnits(List<Selection> selections, List<Unit> units) {
         // Sorting only the selected groups keeps placement independent of the
         // number of copies: O(t log t) instead of sorting all k units.
         selections.sort(BY_HEALTH_DESCENDING);
 
         Map<String, Integer> nextNameNumber = new HashMap<>();
-        int formationIndex = 0;
         for (Selection selection : selections) {
             Unit template = selection.type();
             String type = template.getUnitType();
             for (int i = 0; i < selection.count(); i++) {
                 int number = nextNameNumber.merge(type, 1, Integer::sum);
                 Unit unit = copyUnit(template, type + " " + number);
-                Cell cell = FORMATION.get(formationIndex++);
+                Cell cell = FORMATION.get(units.size());
                 unit.setxCoordinate(cell.x());
                 unit.setyCoordinate(cell.y());
                 units.add(unit);
             }
         }
-
-        Army army = new Army(units);
-        army.setPoints((int) (maxPoints - budget));
-        return army;
     }
 
     private static boolean isUsableTemplate(Unit template) {
