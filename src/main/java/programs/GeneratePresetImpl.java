@@ -25,8 +25,7 @@ public class GeneratePresetImpl implements GeneratePreset {
      * The computer starts on the left, in columns x = 0..2. The first pass fills
      * the non-corridor rows from the front column to the back column. Rows with
      * y % 3 == 1 stay empty, giving rear units a route through the formation.
-     * The remaining corridor cells are used only if an unusual input offers more
-     * than the 44 units possible for the four game types.
+     * The formation starts using corridor cells from the 43rd unit.
      */
     private static final List<Cell> FORMATION = buildFormation();
 
@@ -172,7 +171,7 @@ public class GeneratePresetImpl implements GeneratePreset {
             }
         }
 
-        // Remaining corridor cells, used only beyond the normal 44-unit maximum.
+        // Add the remaining cells for formations larger than 42 units.
         for (int x = 0; x < 3; x++) {
             for (int y = 0; y < BOARD_HEIGHT; y++) {
                 if (y % 3 == 1) {

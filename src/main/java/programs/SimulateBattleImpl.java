@@ -8,7 +8,6 @@ import com.battle.heroes.army.programs.SimulateBattle;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
@@ -45,26 +44,17 @@ public class SimulateBattleImpl implements SimulateBattle {
         computerOrder.sort(BY_ATTACK_DESCENDING);
 
         while (true) {
-            // Logger callbacks may change isAlive outside this method (the game's
-            // logger marks a unit that could not find a path as dead). Refresh
-            // the counts at every round boundary.
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Battle interrupted");
+            }
             playerAlive = countAlive(playerOrder);
             computerAlive = countAlive(computerOrder);
             if (playerAlive == 0 || computerAlive == 0) {
                 return;
             }
 
-            IdentityHashMap<Unit, UnitState> stateAtRoundStart = new IdentityHashMap<>();
-            for (Unit unit : playerOrder) {
-                stateAtRoundStart.put(unit, new UnitState(unit.getHealth(), unit.isAlive()));
-            }
-            for (Unit unit : computerOrder) {
-                stateAtRoundStart.put(unit, new UnitState(unit.getHealth(), unit.isAlive()));
-            }
-
             int playerIndex = 0;
             int computerIndex = 0;
-            boolean changedThisRound = false;
 
             while (true) {
                 playerIndex = nextAlive(playerOrder, playerIndex);
@@ -78,8 +68,6 @@ public class SimulateBattleImpl implements SimulateBattle {
                 if (playerIndex < playerOrder.size()) {
                     Unit attacker = playerOrder.get(playerIndex++);
                     Unit target = attackAndLog(attacker);
-                    changedThisRound |= stateChanged(attacker, stateAtRoundStart);
-                    changedThisRound |= target != null && stateChanged(target, stateAtRoundStart);
                     if (deathHappened(attacker, target)) {
                         playerAlive = countAlive(playerOrder);
                         computerAlive = countAlive(computerOrder);
@@ -93,8 +81,6 @@ public class SimulateBattleImpl implements SimulateBattle {
                 if (computerIndex < computerOrder.size()) {
                     Unit attacker = computerOrder.get(computerIndex++);
                     Unit target = attackAndLog(attacker);
-                    changedThisRound |= stateChanged(attacker, stateAtRoundStart);
-                    changedThisRound |= target != null && stateChanged(target, stateAtRoundStart);
                     if (deathHappened(attacker, target)) {
                         playerAlive = countAlive(playerOrder);
                         computerAlive = countAlive(computerOrder);
@@ -103,37 +89,6 @@ public class SimulateBattleImpl implements SimulateBattle {
                         }
                     }
                 }
-            }
-
-            playerAlive = countAlive(playerOrder);
-            computerAlive = countAlive(computerOrder);
-            if (playerAlive == 0 || computerAlive == 0) {
-                return;
-            }
-
-            // Also compare the full state at the end of the round. This catches
-            // changes made by programs/logger callbacks to units other than the
-            // attacker and the returned target.
-            for (Unit unit : playerOrder) {
-                changedThisRound |= stateChanged(unit, stateAtRoundStart);
-                if (changedThisRound) {
-                    break;
-                }
-            }
-            if (!changedThisRound) {
-                for (Unit unit : computerOrder) {
-                    changedThisRound |= stateChanged(unit, stateAtRoundStart);
-                    if (changedThisRound) {
-                        break;
-                    }
-                }
-            }
-
-            if (!changedThisRound) {
-                // A complete round with no state change would repeat exactly the
-                // same state forever (for example, every attack returned null).
-                // Stop instead of hanging.
-                return;
             }
         }
     }
@@ -149,13 +104,6 @@ public class SimulateBattleImpl implements SimulateBattle {
 
     private static boolean deathHappened(Unit attacker, Unit target) {
         return !attacker.isAlive() || (target != null && !target.isAlive());
-    }
-
-    private static boolean stateChanged(Unit unit, IdentityHashMap<Unit, UnitState> before) {
-        UnitState previous = before.get(unit);
-        return previous == null
-                || previous.health() != unit.getHealth()
-                || previous.alive() != unit.isAlive();
     }
 
     private static int nextAlive(List<Unit> units, int fromIndex) {
@@ -186,8 +134,5 @@ public class SimulateBattleImpl implements SimulateBattle {
             }
         }
         return alive;
-    }
-
-    private record UnitState(int health, boolean alive) {
     }
 }

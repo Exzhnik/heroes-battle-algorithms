@@ -2,7 +2,6 @@ package programs;
 
 import com.battle.heroes.army.Army;
 import com.battle.heroes.army.Unit;
-import com.battle.heroes.army.programs.PrintBattleLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,23 +36,24 @@ class SimulateBattleImplTest {
     void armiesAlternateAndGoStrongestFirst() throws InterruptedException {
         Army player = army(fighter("P1", 100, 1), fighter("P5", 100, 5), fighter("P3", 100, 3));
         Army computer = army(fighter("C2", 100, 2), fighter("C4", 100, 4));
-        programAllNull(player, computer);
+        hitFirstAlive(player, computer);
+        hitFirstAlive(computer, player);
 
         battle.simulate(player, computer);
 
-        assertEquals(List.of("P5>null", "C4>null", "P3>null", "C2>null", "P1>null"), log);
-        assertTrue(player.getUnits().stream().allMatch(Unit::isAlive));
+        assertEquals(List.of("P5>C2", "C4>P1", "P3>C2", "C2>P1", "P1>C2"), log.subList(0, 5));
     }
 
     @Test
     void smallerArmyWaitsForTheRestOfTheRound() throws InterruptedException {
         Army player = army(fighter("P3", 100, 3), fighter("P2", 100, 2), fighter("P1", 100, 1));
         Army computer = army(fighter("C1", 1000, 1));
-        programAllNull(player, computer);
+        hitFirstAlive(player, computer);
+        hitFirstAlive(computer, player);
 
         battle.simulate(player, computer);
 
-        assertEquals(List.of("P3>null", "C1>null", "P2>null", "P1>null"), log);
+        assertEquals(List.of("P3>C1", "C1>P3", "P2>C1", "P1>C1"), log.subList(0, 4));
     }
 
     @Test
@@ -124,40 +124,38 @@ class SimulateBattleImplTest {
     }
 
     @Test
-    void loggerReceivesNullAndSelfTargetsAndItsSideEffectsAreHonoured()
-            throws ReflectiveOperationException, InterruptedException {
-        Unit p1 = fighter("P1", 100, 10);
-        Unit c1 = fighter("C1", 100, 1);
+    void continuesAfterFourRoundsInWhichBothSidesPass() {
+        Unit p1 = fighter("P1", 10, 5);
+        Unit c1 = fighter("C1", 5, 1);
         Army player = army(p1);
         Army computer = army(c1);
-        program(p1, player, computer, self -> self);
+        int[] turns = {0};
+        program(p1, player, computer, self -> ++turns[0] < 5 ? null : hit(self, c1));
         program(c1, computer, player, self -> null);
-
-        PrintBattleLog gameLikeLogger = (attacker, target) -> {
-            log.add(attacker.getName() + ">" + (target == null ? "null" : target.getName()));
-            if (target == attacker) {
-                attacker.setAlive(false); // the real PrintBattleLogImpl does this via a UI runnable
-            }
-        };
-        attachLogger(battle, gameLikeLogger);
-
-        battle.simulate(player, computer);
-
-        assertEquals(List.of("P1>P1"), log);
-        assertFalse(p1.isAlive());
-    }
-
-    @Test
-    void logsNullTargetsAndStopsWhenNoAttackMakesProgress() throws InterruptedException {
-        Army player = army(fighter("P1", 100, 1), fighter("P2", 100, 2));
-        Army computer = army(fighter("C1", 100, 1));
-        programAllNull(player, computer);
 
         assertTimeoutPreemptively(Duration.ofSeconds(2), () -> battle.simulate(player, computer));
 
-        assertEquals(List.of("P2>null", "C1>null", "P1>null"), log);
-        assertEquals(2, aliveCount(player));
-        assertEquals(1, aliveCount(computer));
+        assertEquals(List.of("P1>null", "C1>null", "P1>null", "C1>null", "P1>null",
+                "C1>null", "P1>null", "C1>null", "P1>C1"), log);
+        assertTrue(p1.isAlive());
+        assertFalse(c1.isAlive());
+    }
+
+    @Test
+    void retriesAnUnreachableTargetWithoutKillingTheAttacker() throws InterruptedException {
+        Unit p1 = fighter("P1", 10, 5);
+        Unit c1 = fighter("C1", 5, 1);
+        Army player = army(p1);
+        Army computer = army(c1);
+        int[] turns = {0};
+        program(p1, player, computer, self -> ++turns[0] == 1 ? self : hit(self, c1));
+        program(c1, computer, player, self -> null);
+
+        battle.simulate(player, computer);
+
+        assertEquals(List.of("P1>P1", "C1>null", "P1>C1"), log);
+        assertTrue(p1.isAlive());
+        assertFalse(c1.isAlive());
     }
 
     @Test
@@ -225,15 +223,6 @@ class SimulateBattleImplTest {
 
         assertEquals(1, aliveCount(player));
         assertEquals(0, aliveCount(computer));
-    }
-
-    private static void programAllNull(Army player, Army computer) {
-        for (Unit unit : player.getUnits()) {
-            program(unit, player, computer, self -> null);
-        }
-        for (Unit unit : computer.getUnits()) {
-            program(unit, computer, player, self -> null);
-        }
     }
 
     private static void hitFirstAlive(Army attackers, Army defenders) {
