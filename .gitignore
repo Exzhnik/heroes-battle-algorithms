@@ -2,6 +2,7 @@
 .gradle/
 build/
 out/
+/bin/
 
 # Local copy of the provided game (used for smoke testing only)
 /heroes/
