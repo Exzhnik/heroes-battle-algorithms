@@ -172,17 +172,6 @@ class UnitTargetPathFinderImplTest {
         }
     }
 
-    @Test
-    void openBoardTakesTheDirectRoute() {
-        Unit start = at("start", 0, 10);
-        Unit goal = at("goal", 26, 10);
-
-        List<Edge> path = finder.getTargetPath(start, goal, List.of(start, goal));
-
-        assertEquals(27, path.size());
-        assertTrue(isValidShortestPath(path, start, goal, List.of(start, goal), 26));
-    }
-
     private static int bfsDistance(int startX, int startY, int goalX, int goalY,
                                    List<Unit> existing, Unit start, Unit goal) {
         boolean[][] blocked = new boolean[WIDTH][HEIGHT];

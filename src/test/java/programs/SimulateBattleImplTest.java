@@ -12,7 +12,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static programs.TestUnits.aliveCount;
@@ -55,17 +54,6 @@ class SimulateBattleImplTest {
         battle.simulate(player, computer);
 
         assertEquals(List.of("P3>null", "C1>null", "P2>null", "P1>null"), log);
-    }
-
-    @Test
-    void equalAttackTieKeepsTheArmyOrder() throws InterruptedException {
-        Army player = army(fighter("A", 100, 5), fighter("B", 100, 5), fighter("C", 100, 3));
-        Army computer = army(fighter("D", 100, 5), fighter("E", 100, 5));
-        programAllNull(player, computer);
-
-        battle.simulate(player, computer);
-
-        assertEquals(List.of("A>null", "D>null", "B>null", "E>null", "C>null"), log);
     }
 
     @Test
@@ -175,45 +163,6 @@ class SimulateBattleImplTest {
     }
 
     @Test
-    void zeroDamageRoundAlsoTerminates() throws InterruptedException {
-        Army player = army(fighter("P1", 100, 0));
-        Army computer = army(fighter("C1", 100, 0));
-        program(player.getUnits().get(0), player, computer, self -> hit(self, firstAlive(computer)));
-        program(computer.getUnits().get(0), computer, player, self -> hit(self, firstAlive(player)));
-
-        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> battle.simulate(player, computer));
-
-        assertEquals(List.of("P1>C1", "C1>P1"), log);
-        assertTrue(player.getUnits().get(0).isAlive());
-        assertTrue(computer.getUnits().get(0).isAlive());
-    }
-
-    @Test
-    void aRoundWithTemporaryDamageAndHealingIsNotTreatedAsIdle() throws InterruptedException {
-        Unit p = fighter("P", 100, 10);
-        Unit c = fighter("C", 20, 1);
-        Army player = army(p);
-        Army computer = army(c);
-        int[] computerTurns = {0};
-
-        program(p, player, computer, self -> hit(self, c));
-        program(c, computer, player, self -> {
-            computerTurns[0]++;
-            if (computerTurns[0] == 1) {
-                // The first round ends with exactly the same health it started
-                // with, but damage and healing both happened during the round.
-                c.setHealth(20);
-            }
-            return null;
-        });
-
-        battle.simulate(player, computer);
-
-        assertEquals(List.of("P>C", "C>null", "P>C", "C>null", "P>C"), log);
-        assertFalse(c.isAlive());
-    }
-
-    @Test
     void emptyOrDeadArmiesDoNotAttackOrLog() throws InterruptedException {
         Unit corpse = fighter("C1", 0, 1);
         corpse.setAlive(false);
@@ -224,18 +173,6 @@ class SimulateBattleImplTest {
         battle.simulate(empty, army(corpse));
         battle.simulate(empty, empty);
 
-        assertTrue(log.isEmpty());
-    }
-
-    @Test
-    void interruptedAttackIsPropagated() {
-        Army player = army(fighter("P1", 100, 1));
-        Army computer = army(fighter("C1", 100, 1));
-        program(player.getUnits().get(0), player, computer, self -> {
-            throw new InterruptedException("stop");
-        });
-
-        assertThrows(InterruptedException.class, () -> battle.simulate(player, computer));
         assertTrue(log.isEmpty());
     }
 

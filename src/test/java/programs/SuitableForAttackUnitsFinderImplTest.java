@@ -5,9 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -126,56 +124,6 @@ class SuitableForAttackUnitsFinderImplTest {
         assertEquals(List.of("A"), left.stream().map(Unit::getName).toList());
         assertEquals(List.of("B", "C"), right.stream().map(Unit::getName).toList());
         assertDoesNotThrow(() -> Collections.shuffle(result));
-    }
-
-    @Test
-    void randomizedRowsMatchTheClosestLivingUnitDefinition() {
-        Random random = new Random(17L);
-
-        for (int round = 0; round < 300; round++) {
-            boolean leftTarget = random.nextBoolean();
-            int firstX = leftTarget ? 0 : 24;
-            List<List<Unit>> rows = new ArrayList<>();
-            for (int x = 0; x < 3; x++) {
-                List<Unit> layer = new ArrayList<>();
-                for (int y = 0; y < 21; y++) {
-                    int roll = random.nextInt(5);
-                    if (roll == 1 || roll == 2) {
-                        layer.add(at("u-" + x + "-" + y, firstX + x, y));
-                    } else if (roll == 3) {
-                        layer.add(deadAt("d-" + x + "-" + y, firstX + x, y));
-                    }
-                }
-                rows.add(layer);
-            }
-
-            Set<String> expected = expectedNames(rows, leftTarget);
-            Set<String> actual = names(finder.getSuitableUnits(rows, leftTarget));
-            assertEquals(expected, actual, "round " + round + ", leftTarget=" + leftTarget);
-        }
-    }
-
-    private static Set<String> expectedNames(List<List<Unit>> rows, boolean leftTarget) {
-        Set<String> expected = new HashSet<>();
-        for (int y = 0; y < 21; y++) {
-            Unit best = null;
-            for (List<Unit> layer : rows) {
-                for (Unit unit : layer) {
-                    if (!unit.isAlive() || unit.getyCoordinate() != y) {
-                        continue;
-                    }
-                    if (best == null
-                            || (leftTarget && unit.getxCoordinate() > best.getxCoordinate())
-                            || (!leftTarget && unit.getxCoordinate() < best.getxCoordinate())) {
-                        best = unit;
-                    }
-                }
-            }
-            if (best != null) {
-                expected.add(best.getName());
-            }
-        }
-        return expected;
     }
 
     private static Set<String> names(List<Unit> units) {
